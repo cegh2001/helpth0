@@ -19,9 +19,13 @@ export class InMemoryMedicalExamRepository implements MedicalExamRepository {
 
     if (filter?.date) {
       result = result.filter((item) => item.date === filter.date);
-    }
-    if (filter?.startDate && filter?.endDate) {
-      result = result.filter((item) => item.date >= filter.startDate! && item.date <= filter.endDate!);
+    } else {
+      if (filter?.startDate) {
+        result = result.filter((item) => item.date >= filter.startDate!);
+      }
+      if (filter?.endDate) {
+        result = result.filter((item) => item.date <= filter.endDate!);
+      }
     }
     if (filter?.status) {
       result = result.filter((item) => item.status.toLowerCase() === filter.status!.toLowerCase());

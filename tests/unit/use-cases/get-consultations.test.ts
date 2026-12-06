@@ -113,4 +113,39 @@ describe('GetConsultationsUseCase', () => {
     expect(tableRows.map((c) => c.id)).toStrictEqual(['c-3', 'c-2', 'c-1']);
     expect(exportedIds).toStrictEqual(['c-1', 'c-2', 'c-3']);
   });
+
+  it('filters consultations strictly by bounded month, startDate-only, and endDate-only and rejects invalid ranges', async () => {
+    const repository = new InMemoryConsultationRepository();
+    await repository.saveMany([
+      makeConsultation('c-oct', '2026-10-15', 'Octubre', new Date('2026-10-15T08:00:00.000Z')),
+      makeConsultation('c-nov', '2026-11-20', 'Noviembre', new Date('2026-11-20T08:00:00.000Z')),
+      makeConsultation('c-dec', '2026-12-05', 'Diciembre', new Date('2026-12-05T08:00:00.000Z')),
+    ]);
+
+    let exportedIds: string[] = [];
+    const exporter: ConsultationExporterPort = {
+      exportToExcel: async (consultations) => {
+        exportedIds = consultations.map((c) => c.id);
+        return Buffer.from('mock-xlsx');
+      },
+    };
+    const exportUseCase = new ExportConsultationsUseCase(repository, exporter);
+
+    await exportUseCase.execute({ startDate: '2026-12-01', endDate: '2026-12-31' }, 'DICIEMBRE 2026');
+    expect(exportedIds).toStrictEqual(['c-dec']);
+
+    await exportUseCase.execute({ startDate: '2026-11-01' }, 'DESDE NOV');
+    expect(exportedIds).toStrictEqual(['c-nov', 'c-dec']);
+
+    await exportUseCase.execute({ endDate: '2026-11-30' }, 'HASTA NOV');
+    expect(exportedIds).toStrictEqual(['c-oct', 'c-nov']);
+
+    await expect(
+      exportUseCase.execute({ startDate: '2026-12-10', endDate: '2026-12-01' }, 'INVALID')
+    ).rejects.toThrow('Start date cannot be after end date');
+
+    await expect(
+      exportUseCase.execute({ startDate: '2026/12/01' }, 'INVALID')
+    ).rejects.toThrow('Date must be in YYYY-MM-DD format');
+  });
 });

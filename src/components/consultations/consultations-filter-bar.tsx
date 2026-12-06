@@ -13,7 +13,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/ui/date-picker';
-import { buildDatePresets, PresetId } from '@/lib/date-window';
+import { formatDisplayDate } from '@/lib/date-utils';
+import { buildDatePresets, matchActivePreset, PresetId } from '@/lib/date-window';
+import { cn } from '@/lib/class-names';
 
 export interface FilterState {
   search: string;
@@ -47,9 +49,14 @@ export function ConsultationsFilterBar({
   totalAll,
   referenceDate,
 }: Props) {
-  const { window, getPreset } = useMemo(
+  const { window, presets, getPreset } = useMemo(
     () => buildDatePresets(referenceDate),
     [referenceDate]
+  );
+
+  const activePreset = useMemo(
+    () => matchActivePreset(presets, filter.startDate, filter.endDate),
+    [presets, filter.startDate, filter.endDate]
   );
 
   const handleApplyPreset = (preset: PresetId) => {
@@ -60,6 +67,13 @@ export function ConsultationsFilterBar({
       endDate: p.endDate,
       periodLabel: p.tableLabel,
     }));
+  };
+
+  const formatCustomLabel = (start: string, end: string) => {
+    if (!start && !end) return 'Todo el Histórico';
+    if (start && end) return `${formatDisplayDate(start)} a ${formatDisplayDate(end)}`;
+    if (start) return `Desde ${formatDisplayDate(start)}`;
+    return `Hasta ${formatDisplayDate(end)}`;
   };
 
   const hasDateFilter = Boolean(filter.startDate || filter.endDate);
@@ -92,7 +106,7 @@ export function ConsultationsFilterBar({
                 onChange((p) => ({
                   ...p,
                   startDate: d,
-                  periodLabel: d && p.endDate ? `${d} a ${p.endDate}` : d ? `Desde ${d}` : 'Personalizado',
+                  periodLabel: formatCustomLabel(d, p.endDate),
                 }))
               }
               placeholder="Fecha inicio"
@@ -105,7 +119,7 @@ export function ConsultationsFilterBar({
                 onChange((p) => ({
                   ...p,
                   endDate: d,
-                  periodLabel: p.startDate && d ? `${p.startDate} a ${d}` : d ? `Hasta ${d}` : 'Personalizado',
+                  periodLabel: formatCustomLabel(p.startDate, d),
                 }))
               }
               placeholder="Fecha fin"
@@ -179,52 +193,35 @@ export function ConsultationsFilterBar({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-slate-400 mr-1 hidden sm:inline text-[11px]">
-            Semanas de {window.monthName}:
+            Período ({window.monthName}):
           </span>
-          <button
-            type="button"
-            onClick={() => handleApplyPreset('month')}
-            className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition cursor-pointer text-[10px]"
-          >
-            Mes Completo
-          </button>
-          <button
-            type="button"
-            onClick={() => handleApplyPreset('sem1')}
-            className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition cursor-pointer text-[10px]"
-          >
-            Sem. 1 (1-7)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleApplyPreset('sem2')}
-            className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition cursor-pointer text-[10px]"
-          >
-            Sem. 2 (8-14)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleApplyPreset('sem3')}
-            className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition cursor-pointer text-[10px]"
-          >
-            Sem. 3 (15-21)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleApplyPreset('sem4')}
-            className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-medium transition cursor-pointer text-[10px]"
-          >
-            Sem. 4 (22+)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleApplyPreset('all')}
-            className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 font-medium transition cursor-pointer text-[10px]"
-          >
-            Ver Todo
-          </button>
+          {presets.map((preset) => {
+            const isActive = activePreset === preset.id;
+            const label =
+              preset.id === 'month'
+                ? `Mes Completo (${window.monthShort})`
+                : preset.id === 'all'
+                  ? 'Ver Todo'
+                  : preset.buttonLabel;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => handleApplyPreset(preset.id)}
+                className={cn(
+                  'px-2 py-0.5 rounded-lg font-medium transition cursor-pointer text-[10px] border',
+                  isActive
+                    ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
+                    : 'bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border-transparent'
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

@@ -50,22 +50,22 @@ export function DoctorEditDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md rounded-2xl p-6 shadow-2xl border-slate-200">
-        <DialogHeader className="space-y-1 pb-2">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-primary flex items-center justify-center">
-              <Pencil className="w-4 h-4" aria-hidden="true" />
-            </div>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="flex-row items-start gap-3 text-left pr-6">
+          <div className="size-10 shrink-0 rounded-xl bg-blue-50 text-primary border border-blue-100 flex items-center justify-center">
+            <Pencil className="w-4 h-4" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
             <DialogTitle className="text-base font-bold text-slate-900">
               Editar Datos del Médico
             </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 leading-relaxed">
+              Modifique el nombre completo o la especialidad del profesional.
+            </DialogDescription>
           </div>
-          <DialogDescription className="text-xs text-slate-500">
-            Modificá el nombre completo o especialidad del profesional.
-          </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="edit-name" className="text-xs font-semibold text-slate-700">
               Nombre Completo *
@@ -76,7 +76,7 @@ export function DoctorEditDialog({
               required
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="rounded-xl h-10 text-sm"
+              className="rounded-xl h-9 text-sm"
             />
           </div>
 
@@ -89,23 +89,26 @@ export function DoctorEditDialog({
               type="text"
               value={specialty}
               onChange={(event) => setSpecialty(event.target.value)}
-              className="rounded-xl h-10 text-sm"
+              className="rounded-xl h-9 text-sm"
             />
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-3 border-t border-slate-100">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
+              size="sm"
+              disabled={isSaving}
               onClick={onClose}
-              className="rounded-xl text-xs cursor-pointer hover:bg-slate-100"
+              className="rounded-xl text-xs font-medium"
             >
               Cancelar
             </Button>
             <Button
               type="submit"
+              size="sm"
               disabled={isSaving}
-              className="rounded-xl text-xs cursor-pointer hover:bg-primary/90 font-semibold"
+              className="rounded-xl text-xs font-semibold px-4"
             >
               {isSaving ? 'Guardando...' : 'Guardar Cambios'}
             </Button>

@@ -59,23 +59,26 @@ export function DatePicker({
           disabled={disabled}
           aria-label={ariaLabel}
           className={cn(
-            'justify-start text-left font-medium h-9 text-xs px-3 shadow-2xs rounded-xl bg-white hover:bg-slate-50 transition cursor-pointer',
+            'min-w-0 justify-start text-left font-medium h-9 text-xs px-3 shadow-2xs rounded-xl bg-white hover:bg-slate-50 transition cursor-pointer',
             !selectedDate && 'text-muted-foreground',
             className
           )}
         >
-          <CalendarIcon className="mr-2 h-3.5 w-3.5 text-primary" />
-          {selectedDate ? (
-            format(selectedDate, "d 'de' MMMM, yyyy", { locale: es })
-          ) : (
-            <span>{placeholder}</span>
-          )}
+          <CalendarIcon className="mr-2 h-3.5 w-3.5 shrink-0 text-primary" />
+          <span className="truncate">
+            {selectedDate ? (
+              format(selectedDate, "d 'de' MMMM, yyyy", { locale: es })
+            ) : (
+              placeholder
+            )}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0 rounded-2xl shadow-xl border-slate-200" align="start">
         <Calendar
           mode="single"
           selected={selectedDate}
+          defaultMonth={selectedDate}
           onSelect={handleSelect}
           locale={es}
         />

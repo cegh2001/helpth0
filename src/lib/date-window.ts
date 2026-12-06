@@ -1,4 +1,4 @@
-import { normalizeToIsoDate } from '@/lib/date-utils';
+import { formatLocalDate, normalizeToIsoDate } from '@/lib/date-utils';
 
 /**
  * Canonical Spanish month names for UI display and export period titles.
@@ -45,7 +45,7 @@ export interface MonthWindow {
   lastDay: number;
 }
 
-export type PresetId = 'month' | 'sem1' | 'sem2' | 'sem3' | 'sem4' | 'all';
+export type PresetId = 'month' | 'prevMonth' | 'sem1' | 'sem2' | 'sem3' | 'sem4' | 'all';
 
 export interface DatePresetItem {
   id: PresetId;
@@ -64,13 +64,11 @@ export interface DatePresetsConfig {
 
 /**
  * Resolves the calendar month window for a given reference date (any valid date format),
- * falling back to the current system date if omitted or invalid.
+ * falling back to the current local system date if omitted or invalid.
  */
 export function resolveMonthWindow(referenceDate?: string): MonthWindow {
-  const iso = normalizeToIsoDate(referenceDate);
-  const parsed = iso
-    ? new Date(`${iso}T00:00:00.000Z`)
-    : new Date();
+  const iso = normalizeToIsoDate(referenceDate) || formatLocalDate();
+  const parsed = new Date(`${iso}T00:00:00.000Z`);
 
   const year = parsed.getUTCFullYear();
   const month = parsed.getUTCMonth() + 1;
@@ -96,11 +94,19 @@ export function resolveMonthWindow(referenceDate?: string): MonthWindow {
   };
 }
 
+function resolvePreviousMonthWindow(window: MonthWindow): MonthWindow {
+  const prevIso = new Date(Date.UTC(window.year, window.month - 2, 1))
+    .toISOString()
+    .slice(0, 10);
+  return resolveMonthWindow(prevIso);
+}
+
 /**
- * Builds standard date presets (month, sem1..sem4, all) relative to a reference date.
+ * Builds standard date presets (month, prevMonth, sem1..sem4, all) relative to a reference date.
  */
 export function buildDatePresets(referenceDate?: string): DatePresetsConfig {
   const window = resolveMonthWindow(referenceDate);
+  const prevWindow = resolvePreviousMonthWindow(window);
   const { year, month, lastDay, monthName, monthShort, periodTitle } = window;
   const mStr = String(month).padStart(2, '0');
   const lastDayStr = String(lastDay).padStart(2, '0');
@@ -113,6 +119,14 @@ export function buildDatePresets(referenceDate?: string): DatePresetsConfig {
       periodTitle,
       startDate: `${year}-${mStr}-01`,
       endDate: `${year}-${mStr}-${lastDayStr}`,
+    },
+    {
+      id: 'prevMonth',
+      buttonLabel: `Mes Anterior (${prevWindow.monthShort} ${prevWindow.year})`,
+      tableLabel: `Mes Anterior (${prevWindow.monthName} ${prevWindow.year})`,
+      periodTitle: prevWindow.periodTitle,
+      startDate: prevWindow.start,
+      endDate: prevWindow.end,
     },
     {
       id: 'sem1',
@@ -166,6 +180,20 @@ export function buildDatePresets(referenceDate?: string): DatePresetsConfig {
     getPreset: (id: PresetId) =>
       presetMap.get(id) ?? presets[presets.length - 1],
   };
+}
+
+/**
+ * Returns the ID of the preset matching the given start and end dates, or null if custom.
+ */
+export function matchActivePreset(
+  presets: DatePresetItem[],
+  startDate: string,
+  endDate: string
+): PresetId | null {
+  const matched = presets.find(
+    (preset) => preset.startDate === startDate && preset.endDate === endDate
+  );
+  return matched ? matched.id : null;
 }
 
 /**

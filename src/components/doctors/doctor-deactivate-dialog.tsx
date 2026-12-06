@@ -43,35 +43,40 @@ export function DoctorDeactivateDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md rounded-2xl p-6 shadow-2xl border-slate-200">
-        <DialogHeader className="space-y-2">
-          <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto sm:mx-0">
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="flex-row items-start gap-3 text-left pr-6">
+          <div className="size-10 shrink-0 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center">
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </div>
-          <DialogTitle className="text-base font-bold text-slate-900">
-            ¿Desactivar al Dr. {doctor.name}?
-          </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500 leading-relaxed">
-            El profesional dejará de aparecer en la operación diaria. Sus turnos y conteos
-            históricos se conservarán en los reportes.
-          </DialogDescription>
+          <div className="space-y-1">
+            <DialogTitle className="text-base font-bold text-slate-900">
+              ¿Desactivar al Dr. {doctor.name}?
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 leading-relaxed">
+              El profesional dejará de aparecer en la operación diaria. Sus turnos y conteos
+              históricos se conservarán en los reportes.
+            </DialogDescription>
+          </div>
         </DialogHeader>
 
-        <DialogFooter className="gap-2 sm:gap-0 pt-4 border-t border-slate-100">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline"
+            size="sm"
+            disabled={isDeleting}
             onClick={onClose}
-            className="rounded-xl text-xs cursor-pointer hover:bg-slate-100"
+            className="rounded-xl text-xs font-medium"
           >
             Cancelar
           </Button>
           <Button
             type="button"
             variant="destructive"
+            size="sm"
             disabled={isDeleting}
             onClick={handleDeactivate}
-            className="rounded-xl text-xs cursor-pointer font-semibold shadow-xs"
+            className="rounded-xl text-xs font-semibold px-4"
           >
             {isDeleting ? 'Desactivando...' : 'Desactivar Médico'}
           </Button>

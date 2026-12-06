@@ -112,4 +112,39 @@ describe('GetMedicalExamsUseCase', () => {
     expect(tableRows.map((e) => e.id)).toStrictEqual(['e-3', 'e-2', 'e-1']);
     expect(exportedIds).toStrictEqual(['e-1', 'e-2', 'e-3']);
   });
+
+  it('filters medical exams strictly by bounded month, startDate-only, and endDate-only and rejects invalid ranges', async () => {
+    const repository = new InMemoryMedicalExamRepository();
+    await repository.saveMany([
+      makeExam('e-sep', '2026-09-28', 'Septiembre', new Date('2026-09-28T08:00:00.000Z')),
+      makeExam('e-nov', '2026-11-12', 'Noviembre', new Date('2026-11-12T08:00:00.000Z')),
+      makeExam('e-dec', '2026-12-03', 'Diciembre', new Date('2026-12-03T08:00:00.000Z')),
+    ]);
+
+    let exportedIds: string[] = [];
+    const exporter: MedicalExamExporterPort = {
+      exportToExcel: async (exams) => {
+        exportedIds = exams.map((e) => e.id);
+        return Buffer.from('mock-xlsx');
+      },
+    };
+    const exportUseCase = new ExportMedicalExamsUseCase(repository, exporter);
+
+    await exportUseCase.execute({ startDate: '2026-12-01', endDate: '2026-12-31' }, 'DICIEMBRE 2026');
+    expect(exportedIds).toStrictEqual(['e-dec']);
+
+    await exportUseCase.execute({ startDate: '2026-11-01' }, 'DESDE NOV');
+    expect(exportedIds).toStrictEqual(['e-nov', 'e-dec']);
+
+    await exportUseCase.execute({ endDate: '2026-11-30' }, 'HASTA NOV');
+    expect(exportedIds).toStrictEqual(['e-sep', 'e-nov']);
+
+    await expect(
+      exportUseCase.execute({ startDate: '2026-12-10', endDate: '2026-12-01' }, 'INVALID')
+    ).rejects.toThrow('Start date cannot be after end date');
+
+    await expect(
+      exportUseCase.execute({ endDate: 'invalid-date' }, 'INVALID')
+    ).rejects.toThrow('Date must be in YYYY-MM-DD format');
+  });
 });

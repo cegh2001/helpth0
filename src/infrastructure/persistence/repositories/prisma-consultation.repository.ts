@@ -21,10 +21,10 @@ export class PrismaConsultationRepository implements ConsultationRepository {
 
     if (filter?.date) {
       where.date = filter.date;
-    } else if (filter?.startDate && filter?.endDate) {
+    } else if (filter?.startDate || filter?.endDate) {
       where.date = {
-        gte: filter.startDate,
-        lte: filter.endDate,
+        ...(filter.startDate ? { gte: filter.startDate } : {}),
+        ...(filter.endDate ? { lte: filter.endDate } : {}),
       };
     }
 

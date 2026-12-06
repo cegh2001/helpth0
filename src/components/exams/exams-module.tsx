@@ -49,7 +49,7 @@ export function ExamsModule({ exams }: { exams: MedicalExamItem[] }) {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleExport = async (filters?: ExportFilters) => {
+  const handleExport = async (filters?: ExportFilters): Promise<boolean> => {
     setIsExporting(true);
     try {
       const params = new URLSearchParams();
@@ -73,8 +73,10 @@ export function ExamsModule({ exams }: { exams: MedicalExamItem[] }) {
       notifySuccess(`Planilla Excel generada: ${filters?.period || 'Completo'}`, {
         id: 'exams-export',
       });
+      return true;
     } catch (err) {
       notifyError(err, 'Error al exportar planilla', { id: 'exams-export' });
+      return false;
     } finally {
       setIsExporting(false);
     }

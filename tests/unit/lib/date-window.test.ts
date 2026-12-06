@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDatePresets,
   getLatestDate,
+  matchActivePreset,
   MONTH_NAMES,
   MONTH_SHORT_NAMES,
   resolveMonthWindow,
@@ -56,10 +57,10 @@ describe('date-window', () => {
       expect(window.lastDay).toBe(30);
     });
 
-    it('falls back to current system date when reference date is undefined or malformed', () => {
+    it('falls back to current local system date when reference date is undefined or malformed', () => {
       const now = new Date();
-      const currentYear = now.getUTCFullYear();
-      const currentMonth = now.getUTCMonth() + 1;
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth() + 1;
 
       const fromUndefined = resolveMonthWindow(undefined);
       expect(fromUndefined.year).toBe(currentYear);
@@ -76,7 +77,7 @@ describe('date-window', () => {
       const { window, presets, getPreset } = buildDatePresets('2026-11-05');
 
       expect(window.label).toBe('Noviembre 2026');
-      expect(presets).toHaveLength(6);
+      expect(presets).toHaveLength(7);
 
       const monthPreset = getPreset('month');
       expect(monthPreset).toStrictEqual({
@@ -86,6 +87,16 @@ describe('date-window', () => {
         periodTitle: 'NOVIEMBRE 2026',
         startDate: '2026-11-01',
         endDate: '2026-11-30',
+      });
+
+      const prevMonthPreset = getPreset('prevMonth');
+      expect(prevMonthPreset).toStrictEqual({
+        id: 'prevMonth',
+        buttonLabel: 'Mes Anterior (Oct 2026)',
+        tableLabel: 'Mes Anterior (Octubre 2026)',
+        periodTitle: 'OCTUBRE 2026',
+        startDate: '2026-10-01',
+        endDate: '2026-10-31',
       });
 
       const sem1 = getPreset('sem1');
@@ -137,6 +148,40 @@ describe('date-window', () => {
         startDate: '',
         endDate: '',
       });
+    });
+
+    it('rolls prevMonth back across year boundary and leap-year February', () => {
+      const janPrev = buildDatePresets('2026-01-10').getPreset('prevMonth');
+      expect(janPrev).toStrictEqual({
+        id: 'prevMonth',
+        buttonLabel: 'Mes Anterior (Dic 2025)',
+        tableLabel: 'Mes Anterior (Diciembre 2025)',
+        periodTitle: 'DICIEMBRE 2025',
+        startDate: '2025-12-01',
+        endDate: '2025-12-31',
+      });
+
+      const marchLeapPrev = buildDatePresets('2024-03-15').getPreset('prevMonth');
+      expect(marchLeapPrev).toStrictEqual({
+        id: 'prevMonth',
+        buttonLabel: 'Mes Anterior (Feb 2024)',
+        tableLabel: 'Mes Anterior (Febrero 2024)',
+        periodTitle: 'FEBRERO 2024',
+        startDate: '2024-02-01',
+        endDate: '2024-02-29',
+      });
+    });
+  });
+
+  describe('matchActivePreset', () => {
+    it('matches exact preset boundaries and returns null for custom ranges', () => {
+      const { presets } = buildDatePresets('2026-12-06');
+
+      expect(matchActivePreset(presets, '', '')).toBe('all');
+      expect(matchActivePreset(presets, '2026-12-01', '2026-12-31')).toBe('month');
+      expect(matchActivePreset(presets, '2026-11-01', '2026-11-30')).toBe('prevMonth');
+      expect(matchActivePreset(presets, '2026-12-01', '2026-12-07')).toBe('sem1');
+      expect(matchActivePreset(presets, '2026-12-02', '2026-12-10')).toBe(null);
     });
   });
 

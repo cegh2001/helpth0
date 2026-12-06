@@ -53,7 +53,7 @@ export function ConsultationsModule({ consultations }: { consultations: Consulta
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleExport = async (filters?: ExportFilters) => {
+  const handleExport = async (filters?: ExportFilters): Promise<boolean> => {
     setIsExporting(true);
     try {
       const params = new URLSearchParams();
@@ -77,8 +77,10 @@ export function ConsultationsModule({ consultations }: { consultations: Consulta
       notifySuccess(`Planilla Excel generada: ${filters?.period || 'Completo'}`, {
         id: 'consultations-export',
       });
+      return true;
     } catch (err) {
       notifyError(err, 'Error al exportar planilla', { id: 'consultations-export' });
+      return false;
     } finally {
       setIsExporting(false);
     }

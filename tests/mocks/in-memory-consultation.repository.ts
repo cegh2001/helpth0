@@ -19,9 +19,13 @@ export class InMemoryConsultationRepository implements ConsultationRepository {
 
     if (filter?.date) {
       result = result.filter((c) => c.date === filter.date);
-    }
-    if (filter?.startDate && filter?.endDate) {
-      result = result.filter((c) => c.date >= filter.startDate! && c.date <= filter.endDate!);
+    } else {
+      if (filter?.startDate) {
+        result = result.filter((c) => c.date >= filter.startDate!);
+      }
+      if (filter?.endDate) {
+        result = result.filter((c) => c.date <= filter.endDate!);
+      }
     }
     if (filter?.specialty) {
       result = result.filter((c) => c.specialty.toLowerCase() === filter.specialty!.toLowerCase());

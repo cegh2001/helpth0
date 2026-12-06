@@ -8,14 +8,13 @@ import { ExportTherapiesDialog } from './export-therapies-dialog';
 import { DataPagination } from '@/components/ui/data-pagination';
 import { clampPage, DEFAULT_PAGE_SIZE } from '@/components/ui/pagination-range';
 import { formatDisplayDate } from '@/lib/date-utils';
-import { getLatestDate } from '@/lib/date-window';
 import type { TherapySessionItem } from './therapy-session-item';
 
 interface Props {
   therapies: TherapySessionItem[];
   isLoading: boolean;
   onRefresh: () => void;
-  onExport: (filters: { startDate?: string; endDate?: string; period: string }) => void;
+  onExport: (filters: { startDate?: string; endDate?: string; period: string }) => Promise<boolean>;
   isExporting: boolean;
   onTriggerUpload: () => void;
   isPreviewLoading: boolean;
@@ -83,8 +82,6 @@ export function TherapiesTable({
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const pageSize = DEFAULT_PAGE_SIZE;
 
-  const latestDate = useMemo(() => getLatestDate(therapies), [therapies]);
-
   const filtered = useMemo(() => {
     const query = filter.search.toLowerCase().trim();
 
@@ -145,7 +142,6 @@ export function TherapiesTable({
         isPreviewLoading={isPreviewLoading}
         totalFiltered={filtered.length}
         totalAll={therapies.length}
-        referenceDate={latestDate}
       />
 
       <ExportTherapiesDialog
@@ -154,10 +150,9 @@ export function TherapiesTable({
         therapies={therapies}
         defaultStartDate={filter.startDate}
         defaultEndDate={filter.endDate}
-        defaultPeriod={filter.periodLabel === 'Todo el Histórico' ? 'TODO EL HISTÓRICO' : filter.periodLabel}
+        defaultPeriod={filter.periodLabel}
         onConfirmExport={onExport}
         isExporting={isExporting}
-        referenceDate={latestDate}
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">

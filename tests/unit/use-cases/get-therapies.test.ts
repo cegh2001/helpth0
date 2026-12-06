@@ -110,4 +110,39 @@ describe('GetTherapiesUseCase', () => {
     expect(tableRows.map((s) => s.id)).toStrictEqual(['t-3', 't-2', 't-1']);
     expect(exportedIds).toStrictEqual(['t-1', 't-2', 't-3']);
   });
+
+  it('filters therapies strictly by bounded month, startDate-only, and endDate-only and rejects invalid ranges', async () => {
+    const repository = new InMemoryTherapyRepository();
+    await repository.saveMany([
+      makeSession('t-sep', '2026-09-09', 'LIC JOHANNA RAMETA', 1),
+      makeSession('t-nov', '2026-11-18', 'LIC JOHANNA RAMETA', 1),
+      makeSession('t-dec', '2026-12-04', 'LIC JOHANNA RAMETA', 1),
+    ]);
+
+    let exportedIds: string[] = [];
+    const exporter: TherapyExporterPort = {
+      exportToExcel: async (sessions) => {
+        exportedIds = sessions.map((s) => s.id);
+        return Buffer.from('mock-xlsx');
+      },
+    };
+    const exportUseCase = new ExportTherapiesUseCase(repository, exporter);
+
+    await exportUseCase.execute({ startDate: '2026-12-01', endDate: '2026-12-31' }, 'DICIEMBRE 2026');
+    expect(exportedIds).toStrictEqual(['t-dec']);
+
+    await exportUseCase.execute({ startDate: '2026-11-01' }, 'DESDE NOV');
+    expect(exportedIds).toStrictEqual(['t-nov', 't-dec']);
+
+    await exportUseCase.execute({ endDate: '2026-11-30' }, 'HASTA NOV');
+    expect(exportedIds).toStrictEqual(['t-sep', 't-nov']);
+
+    await expect(
+      exportUseCase.execute({ startDate: '2026-12-10', endDate: '2026-12-01' }, 'INVALID')
+    ).rejects.toThrow('Start date cannot be after end date');
+
+    await expect(
+      exportUseCase.execute({ startDate: '2026-13-01' }, 'INVALID')
+    ).rejects.toThrow('Date must be a valid calendar date');
+  });
 });
