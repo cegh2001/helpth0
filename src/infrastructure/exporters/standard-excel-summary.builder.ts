@@ -31,9 +31,10 @@ export function appendStandardExcelSummary(
   moduleTitle: string,
   titlePeriod: string,
   subjectLabel = 'Pacientes',
-  options?: { showTarifaBase?: boolean }
+  options?: { showTarifaBase?: boolean; showSpecialty?: boolean }
 ): void {
   const showTarifaBase = options?.showTarifaBase ?? (moduleTitle !== 'EXÁMENES Y LABORATORIO');
+  const showSpecialty = options?.showSpecialty ?? (moduleTitle !== 'EXÁMENES Y LABORATORIO');
 
   // Ensure Column B is wide enough for descriptive labels like "Aporte Fijo Congregación ($10)"
   const colB = sheet.getColumn(2);
@@ -230,6 +231,6 @@ export function appendStandardExcelSummary(
       totalCount: totalPatients,
       totalFacturadoBs,
     },
-    { showTarifaBase }
+    { showTarifaBase, showSpecialty }
   );
 }

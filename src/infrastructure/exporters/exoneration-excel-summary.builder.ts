@@ -16,14 +16,22 @@ export function appendExonerationExcelSummary(
   items: ExonerationRowItem[],
   subjectPlural: string,
   totals: { totalCount: number; totalFacturadoBs: number },
-  options?: { showTarifaBase?: boolean }
+  options?: { showTarifaBase?: boolean; showSpecialty?: boolean }
 ): void {
   const showTarifaBase = options?.showTarifaBase ?? true;
+  const showSpecialty = options?.showSpecialty ?? true;
+  const specialtyColIdx = showTarifaBase ? 8 : 7;
 
   // Ensure Column B is wide enough for descriptive labels like "Aporte Fijo Congregación ($10)"
   const colB = sheet.getColumn(2);
   if ((colB.width ?? 0) < 38) {
     colB.width = 38;
+  }
+  if (showSpecialty) {
+    const specCol = sheet.getColumn(specialtyColIdx);
+    if ((specCol.width ?? 0) < 26) {
+      specCol.width = 26;
+    }
   }
 
   sheet.addRow([]);
@@ -52,6 +60,7 @@ export function appendExonerationExcelSummary(
     'Total ($)',
     'Total (Bs)',
     '% del Total Casos',
+    ...(showSpecialty ? ['Especialidad'] : []),
   ]);
   colsRow.font = { bold: true };
   colsRow.fill = {
@@ -69,6 +78,7 @@ export function appendExonerationExcelSummary(
       '',
       '',
       '0.0%',
+      ...(showSpecialty ? [''] : []),
     ]);
   } else {
     for (const tier of summary.tiers) {
@@ -83,12 +93,18 @@ export function appendExonerationExcelSummary(
         tier.exoneratedUsd > 0 ? tier.exoneratedUsd : '',
         tier.exoneratedBs > 0 ? tier.exoneratedBs : '',
         pct,
+        ...(showSpecialty
+          ? [tier.specialties.length > 0 ? tier.specialties.join(', ') : '-']
+          : []),
       ]);
       const currencyCols = showTarifaBase ? [4, 5, 6] : [4, 5];
       currencyCols.forEach((cIdx) => {
         const cell = row.getCell(cIdx);
         if (typeof cell.value === 'number') cell.numFmt = '#,##0.00';
       });
+      if (showSpecialty) {
+        row.getCell(specialtyColIdx).alignment = { wrapText: true, vertical: 'middle' };
+      }
     }
   }
 
@@ -104,6 +120,7 @@ export function appendExonerationExcelSummary(
     summary.totalExonUsd,
     summary.totalExonBs,
     exonTotalPct,
+    ...(showSpecialty ? [''] : []),
   ]);
   totalRow.font = { bold: true };
   totalRow.fill = {

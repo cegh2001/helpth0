@@ -30,6 +30,7 @@ export interface ExonerationTierData {
   baseUsd: number;
   exoneratedUsd: number;
   exoneratedBs: number;
+  specialties: string[];
 }
 
 export interface ExonerationAggregationResult {
@@ -124,6 +125,7 @@ export function aggregateExonerations(items: ExonerationRowItem[]): ExonerationA
     : 0;
 
   const tierMap = new Map<string, ExonerationTierData>();
+  const tierSpecialties = new Map<string, Map<string, string>>();
   let totalExonCount = 0;
   let totalExonBaseUsd = 0;
   let totalExonUsd = 0;
@@ -144,6 +146,7 @@ export function aggregateExonerations(items: ExonerationRowItem[]): ExonerationA
       baseUsd: 0,
       exoneratedUsd: 0,
       exoneratedBs: 0,
+      specialties: [],
     };
     cur.count++;
     cur.baseUsd = Number((cur.baseUsd + parsed.baseUsd).toFixed(2));
@@ -156,10 +159,30 @@ export function aggregateExonerations(items: ExonerationRowItem[]): ExonerationA
     }
     tierMap.set(parsed.tierLabel, cur);
 
+    const spec = item.specialty?.trim();
+    if (spec) {
+      let specMap = tierSpecialties.get(parsed.tierLabel);
+      if (!specMap) {
+        specMap = new Map<string, string>();
+        tierSpecialties.set(parsed.tierLabel, specMap);
+      }
+      const normKey = spec.toUpperCase();
+      if (!specMap.has(normKey)) {
+        specMap.set(normKey, spec);
+      }
+    }
+
     totalExonCount++;
     totalExonBaseUsd = Number((totalExonBaseUsd + parsed.baseUsd).toFixed(2));
     totalExonUsd = Number((totalExonUsd + parsed.exoneratedUsd).toFixed(2));
     totalExonBs = Number((totalExonBs + parsed.exoneratedBs).toFixed(2));
+  }
+
+  for (const tier of tierMap.values()) {
+    const specMap = tierSpecialties.get(tier.tierLabel);
+    tier.specialties = specMap
+      ? Array.from(specMap.values()).sort((a, b) => a.localeCompare(b, 'es'))
+      : [];
   }
 
   const sortedTiers = Array.from(tierMap.values()).sort((a, b) => {

@@ -53,7 +53,12 @@ describe('ExcelJsMedicalExamExporter', () => {
     expect(sheet?.getColumn(2).width).toBeGreaterThanOrEqual(38);
 
     const cellValues: string[] = [];
+    const rowsByLabel = new Map<string, ExcelJS.Row>();
     sheet?.eachRow((row) => {
+      const label = row.getCell(2).value;
+      if (typeof label === 'string') {
+        rowsByLabel.set(label, row);
+      }
       (row.values as unknown[]).forEach((val) => {
         if (typeof val === 'string') cellValues.push(val);
       });
@@ -65,5 +70,7 @@ describe('ExcelJsMedicalExamExporter', () => {
     expect(cellValues).toContain('Exonerado 50%');
     expect(cellValues).not.toContain('Tarifa Base ($)');
     expect(cellValues).not.toContain('Tarifa Base Ref. ($)');
+    expect(cellValues).not.toContain('Especialidad');
+    expect(rowsByLabel.get('Condición de Exoneración')?.getCell(7).value).toBe(null);
   });
 });

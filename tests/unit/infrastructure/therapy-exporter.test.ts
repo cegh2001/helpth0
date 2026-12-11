@@ -91,9 +91,17 @@ describe('ExcelJsTherapyExporter', () => {
       }),
     ];
 
-    const values = await flattenSheetValues(
-      await new ExcelJsTherapyExporter().exportToExcel(sessions, 'SEPTIEMBRE 2026')
-    );
+    const buffer = await new ExcelJsTherapyExporter().exportToExcel(sessions, 'SEPTIEMBRE 2026');
+    const values = await flattenSheetValues(buffer);
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+    const sheet = workbook.getWorksheet('Control de Terapias');
+    const rowsByLabel = new Map<string, ExcelJS.Row>();
+    sheet?.eachRow((row) => {
+      const label = row.getCell(2).value;
+      if (typeof label === 'string') rowsByLabel.set(label, row);
+    });
 
     expect(values).toContain('CÁLCULO DE EXONERADOS Y TOTALES (COMPROMISO CONGREGACIÓN)');
     expect(values).toContain('TOTAL A PAGAR POR LA CONGREGACIÓN');
@@ -101,6 +109,8 @@ describe('ExcelJsTherapyExporter', () => {
     expect(values).toContain('Exonerado 100%');
     expect(values).not.toContain('Pacientes Atendidos');
     expect(values).not.toContain('TOTAL PACIENTES');
+    expect(rowsByLabel.get('Condición de Exoneración')?.getCell(8).value).toBe('Especialidad');
+    expect(rowsByLabel.get('Exonerado 100%')?.getCell(8).value).toBe('TERAPIA OCUPACIONAL');
   });
 
   it('round-trips through its own parser without creating duplicate identities', async () => {

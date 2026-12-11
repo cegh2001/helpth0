@@ -59,7 +59,12 @@ describe('ExcelJsConsultationExporter', () => {
     const sheet = workbook.getWorksheet('Consultas y Pagos');
 
     const cellValues: string[] = [];
+    const rowsByLabel = new Map<string, ExcelJS.Row>();
     sheet?.eachRow((row) => {
+      const label = row.getCell(2).value;
+      if (typeof label === 'string') {
+        rowsByLabel.set(label, row);
+      }
       (row.values as unknown[]).forEach((val) => {
         if (typeof val === 'string') cellValues.push(val);
       });
@@ -76,6 +81,11 @@ describe('ExcelJsConsultationExporter', () => {
     expect(cellValues).toContain('Aporte Fijo Congregación ($10)');
     expect(cellValues).toContain('CONTROL DE PAGOS: 100% SOLVENTE');
     expect(cellValues).not.toContain('CLASIFICACIÓN POR ESTATUS Y CONDICIÓN DE PAGO');
+    expect(rowsByLabel.get('Condición de Exoneración')?.getCell(8).value).toBe('Especialidad');
+    expect(rowsByLabel.get('Exonerado 100%')?.getCell(8).value).toBe('Psicologia');
+    expect(rowsByLabel.get('Aporte Fijo Congregación ($10)')?.getCell(8).value).toBe(
+      'Medicina Interna, Traumatologia'
+    );
   });
 
   it('renders pending payments alert section when pending consultations exist', async () => {

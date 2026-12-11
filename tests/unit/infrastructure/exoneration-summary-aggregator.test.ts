@@ -148,4 +148,118 @@ describe('exoneration-summary.aggregator', () => {
     expect(result.tiers[1].count).toBe(1);
     expect(result.tiers[1].exoneratedUsd).toBe(10);
   });
+
+  it('aggregates distinct specialties per tier, deduplicated case-insensitively and sorted', () => {
+    const items: ExonerationRowItem[] = [
+      {
+        date: '2026-12-01',
+        amountPointBs: 0,
+        amountMobileBs: 0,
+        amountCashBs: 0,
+        amountUsd: 15,
+        totalBs: 13950,
+        status: 'EXONERADO',
+        observations: 'EXONERADO',
+        exonerationPercent: 100,
+        exoneratedAmountUsd: 15,
+        specialty: 'Psicologia',
+        bcvRate: 930,
+      },
+      {
+        date: '2026-12-01',
+        amountPointBs: 0,
+        amountMobileBs: 0,
+        amountCashBs: 0,
+        amountUsd: 15,
+        totalBs: 13950,
+        status: 'EXONERADO',
+        observations: 'EXONERADO',
+        exonerationPercent: 100,
+        exoneratedAmountUsd: 15,
+        specialty: '  psicologia  ',
+        bcvRate: 930,
+      },
+      {
+        date: '2026-12-07',
+        amountPointBs: 20599.7,
+        amountMobileBs: 0,
+        amountCashBs: 0,
+        amountUsd: 22,
+        totalBs: 20599.7,
+        status: 'COMPLETO',
+        exonerationPercent: 31,
+        exoneratedAmountUsd: 10,
+        specialty: 'Ginecologia',
+        bcvRate: 936.35,
+      },
+      {
+        date: '2026-12-01',
+        amountPointBs: 4650,
+        amountMobileBs: 0,
+        amountCashBs: 0,
+        amountUsd: 5,
+        totalBs: 4650,
+        status: 'COMPLETO',
+        exonerationPercent: 67,
+        exoneratedAmountUsd: 10,
+        specialty: 'Pediatria',
+        bcvRate: 930,
+      },
+      {
+        date: '2026-12-01',
+        amountPointBs: 4650,
+        amountMobileBs: 0,
+        amountCashBs: 0,
+        amountUsd: 5,
+        totalBs: 4650,
+        status: 'COMPLETO',
+        exonerationPercent: 67,
+        exoneratedAmountUsd: 10,
+        specialty: 'Medicina General',
+        bcvRate: 930,
+      },
+    ];
+
+    const result = aggregateExonerations(items);
+
+    expect(result.tiers.map((t) => ({ tierLabel: t.tierLabel, specialties: t.specialties }))).toStrictEqual([
+      { tierLabel: 'Exonerado 100%', specialties: ['Psicologia'] },
+      { tierLabel: 'Exonerado 31%', specialties: ['Ginecologia'] },
+      { tierLabel: 'Aporte Fijo Congregación ($10)', specialties: ['Medicina General', 'Pediatria'] },
+    ]);
+  });
+
+  it('ignores missing or blank specialties when aggregating tiers', () => {
+    const items: ExonerationRowItem[] = [
+      {
+        date: '2026-12-01',
+        amountPointBs: 0,
+        amountMobileBs: 0,
+        amountCashBs: 0,
+        amountUsd: 15,
+        totalBs: 0,
+        status: 'EXONERADO 100%',
+        exonerationPercent: 100,
+        exoneratedAmountUsd: 15,
+        bcvRate: 930,
+      },
+      {
+        date: '2026-12-01',
+        amountPointBs: 0,
+        amountMobileBs: 0,
+        amountCashBs: 0,
+        amountUsd: 15,
+        totalBs: 0,
+        status: 'EXONERADO 100%',
+        exonerationPercent: 100,
+        exoneratedAmountUsd: 15,
+        specialty: '   ',
+        bcvRate: 930,
+      },
+    ];
+
+    const result = aggregateExonerations(items);
+
+    expect(result.tiers[0].specialties).toStrictEqual([]);
+  });
 });
